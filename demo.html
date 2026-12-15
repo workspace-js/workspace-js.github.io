@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>workspacejs demo</title>
+<link rel="stylesheet" href="./assets/workspace.css" />
+<link rel="stylesheet" href="./assets/actionbar.css" />
+<style>
+  html, body { height: 100%; margin: 0; font: 14px system-ui, sans-serif; color: #242424; }
+  #workspace { display: flex; flex-direction: column; height: 100%; }
+  .side { box-sizing: border-box; width: 220px; padding: 12px; background: #fafafa; overflow: auto; }
+  #main { padding: 24px; overflow: auto; flex-direction: column; gap: 8px; }
+  #main.dark { background: #1f2328; color: #e6e6e6; }
+  #main.large { font-size: 20px; }
+  h3 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; color: #666; }
+</style>
+</head>
+<body>
+<div id="workspace"></div>
+<aside id="left" class="side"><h3>Left panel</h3><p>Toggle panels from the toolbar, or drag the resizers.</p></aside>
+<aside id="right" class="side"><h3>Right panel</h3><p>Drag the resizer to change my width.</p></aside>
+<main id="main"><h2>Main panel</h2><p>Use the menu and toolbar above to change this view.</p></main>
+
+<script type="module">
+import { Workspace, ActionRegistry } from './assets/workspace.js';
+
+const $ = (s) => document.querySelector(s);
+const left = $('#left'), right = $('#right'), main = $('#main');
+
+const svg = (d) => `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="${d}"/></svg>`;
+const say = (msg) => registry.update('status.message', { label: msg });
+
+// Every action is defined once here; menu, toolbar and status bar only reference ids.
+const registry = new ActionRegistry([
+  { id: 'view.menu', kind: 'submenu', label: 'View', icon: svg('M1 8s2.5-5 7-5 7 5 7 5-2.5 5-7 5-7-5-7-5zM8 6v4'),
+    children: ['workspace.toggleLeft', 'workspace.toggleRight', '|', { heading: 'Theme' }, 'theme.light', 'theme.dark', '|', 'view.large'] },
+  { id: 'theme.light', kind: 'radio', group: 'theme', label: 'Light', checked: true, run: () => { main.classList.remove('dark'); say('theme = light'); } },
+  { id: 'theme.dark', kind: 'radio', group: 'theme', label: 'Dark', run: () => { main.classList.add('dark'); say('theme = dark'); } },
+  { id: 'view.large', kind: 'toggle', label: 'Large text', shortcut: 'Ctrl+L', run: (ctx, a) => { main.classList.toggle('large', a.checked); say(`large text = ${a.checked}`); } },
+  { id: 'theme.menu', kind: 'submenu', label: 'Theme', icon: svg('M8 1a7 7 0 100 14V1z'), children: ['theme.light', 'theme.dark'] },
+  { id: 'file.menu', kind: 'submenu', label: 'File', children: ['help.about'] },
+  { id: 'help.about', label: 'About', run: () => say('workspacejs action registry demo') },
+  { id: 'status.message', label: 'Ready' },
+  { id: 'status.info', label: 'workspacejs demo' },
+]);
+// Panel toggles ('workspace.toggleLeft/Right') are registered by Workspace itself.
+
+const ws = new Workspace($('#workspace'), {
+  actions: registry, left, main, right,
+  menubar: ['file.menu', 'view.menu', { label: 'Help', items: ['help.about'] }],
+  toolbar: [
+    { id: 'workspace.toggleLeft', display: 'label' }, { id: 'workspace.toggleRight', display: 'label' }, '|',
+    'theme.menu', { id: 'view.large', display: 'label' },
+  ],
+  statusbar: ['status.message', '->', 'status.info', '|', 'theme.menu', 'workspace.toggleLeft'],
+});
+$('#workspace').addEventListener('panelchange', ({ detail }) => say(`${detail.side} panel ${detail.open ? 'shown' : 'hidden'}`));
+</script>
+</body>
+</html>
